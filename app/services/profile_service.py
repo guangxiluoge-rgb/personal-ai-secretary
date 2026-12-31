@@ -1,5 +1,4 @@
 import json
-import re
 from datetime import datetime
 
 from sqlalchemy.orm import Session
@@ -28,7 +27,6 @@ def set_consent(db: Session, user_id: int, accepted: bool) -> ProfileQuestionnai
         row.consent_at = row.consent_at or now
         row.started_at = row.started_at or now
     else:
-        # Explicitly withdrawing consent pauses further collection and clears consent.
         row.status = "paused"
         row.consent_at = None
     row.updated_at = datetime.utcnow()
@@ -251,13 +249,9 @@ def get_profile(db: Session, user_id: int) -> dict:
         .order_by(ProfileFact.dimension, ProfileFact.updated_at.desc())
         .all()
     )
-    answers = (
-        db.query(ProfileAnswer)
-        .filter(ProfileAnswer.user_id == user_id)
-        .order_by(ProfileAnswer.created_at.desc())
-        .limit(100)
-        .all()
-    )
+    query = db.query(ProfileAnswer).filter(ProfileAnswer.user_id == user_id)
+    answer_count = query.count()
+    answers = query.order_by(ProfileAnswer.created_at.desc()).limit(100).all()
     grouped = {dimension: [] for dimension in DIMENSIONS}
     for fact in facts:
         grouped.setdefault(fact.dimension, []).append(
@@ -271,7 +265,7 @@ def get_profile(db: Session, user_id: int) -> dict:
         )
     return {
         "dimensions": grouped,
-        "answer_count": len(answers),
+        "answer_count": answer_count,
         "recent_answers": [
             {
                 "question_key": answer.question_key,

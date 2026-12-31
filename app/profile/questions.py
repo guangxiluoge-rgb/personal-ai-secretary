@@ -10,17 +10,17 @@ class ProfileQuestion:
     follow_up: tuple[str, ...] = ()
 
 
-# Inspired by the six-layer progression of Arthur Aron's 36-question exercise,
-# but written as original prompts for a long-running personal assistant rather than
-# reproducing the published questions verbatim.
+# Inspired by the six-layer progression of Arthur Aron's 36-question exercise.
+# These are original prompts for a long-running personal assistant, not verbatim
+# reproductions of the published questions.
 QUESTIONS = [
     ProfileQuestion("self_01", "自我", "现在的你", "最近什么事情最能代表现在的你？", ("它为什么在这个阶段对你重要？",)),
     ProfileQuestion("self_02", "自我", "日常节奏", "什么样的一天会让你觉得过得比较舒服？", ("其中哪一个环节最不能被打乱？",)),
     ProfileQuestion("self_03", "自我", "自然状态", "什么时候你最容易进入一种“不用演给别人看”的状态？"),
     ProfileQuestion("self_04", "自我", "自我评价", "你觉得自己身上哪一点经常被别人误解？", ("你希望别人怎样理解它？",)),
-    ProfileQuestion("self_05", "自我", "成长方式", "当你想变得更好时，通常会用什么方式逼自己行动？"),
+    ProfileQuestion("self_05", "自我", "成长方式", "当你想变得更好时，通常会用什么方式推动自己行动？"),
     ProfileQuestion("self_06", "自我", "边界", "有哪些事情你现在越来越不愿意委屈自己去做？", ("这是从什么时候开始变化的？",)),
-    ProfileQuestion("价值观", "价值观", "重要排序", "如果只能保留三样东西来衡量一个人是否活得值得，你会选什么？", ("为什么是这三个？",)),
+    ProfileQuestion("value_01", "价值观", "重要排序", "如果只能保留三样东西来衡量一个人是否活得值得，你会选什么？", ("为什么是这三个？",)),
     ProfileQuestion("value_02", "价值观", "选择原则", "你做重大决定时，通常更看重结果、过程、关系还是内心感受？", ("有没有一次经历改变了这个排序？",)),
     ProfileQuestion("value_03", "价值观", "尊重", "什么样的人最容易得到你的尊重？"),
     ProfileQuestion("value_04", "价值观", "不接受", "别人做什么事情会让你很难再信任他？"),
@@ -47,26 +47,29 @@ QUESTIONS = [
     ProfileQuestion("vulnerability_01", "内心", "脆弱时刻", "你什么时候最需要有人陪，但通常又最不愿意开口？"),
     ProfileQuestion("vulnerability_02", "内心", "安全感", "什么会让你明显感觉安全、稳定、可控？"),
     ProfileQuestion("vulnerability_03", "内心", "被照顾", "别人怎样对待你，会让你觉得自己被真正照顾到了？"),
-    ProfileQuestion("vulnerability_04", "内心", "秘密愿望", "有没有一个愿望，你很少主动告诉别人？"),
+    ProfileQuestion("vulnerability_04", "内心", "少说出口的愿望", "有没有一个愿望，你很少主动告诉别人？"),
     ProfileQuestion("vulnerability_05", "内心", "感谢", "你现在最想感谢谁，或者感谢人生中的哪一段经历？"),
     ProfileQuestion("vulnerability_06", "内心", "真实需要", "如果未来的 AI 助手真的懂你，你最希望它替你提前注意到什么？"),
 ]
 
-QUESTION_BY_KEY = {q.key: q for q in QUESTIONS}
+QUESTION_BY_KEY = {question.key: question for question in QUESTIONS}
 DIMENSIONS = ("自我", "价值观", "关系", "经历", "未来", "内心")
+REVERSE_QUESTIONS = tuple(reversed(QUESTIONS))
 
 
 def question_for_next(answered: set[str], dimension_counts: dict[str, int], round_no: int = 1) -> ProfileQuestion:
-    remaining = [q for q in QUESTIONS if q.key not in answered]
+    remaining = [question for question in REVERSE_QUESTIONS if question.key not in answered]
     if remaining:
-        min_count = min(dimension_counts.get(d, 0) for d in DIMENSIONS)
-        candidates = [q for q in remaining if dimension_counts.get(q.dimension, 0) == min_count]
-        return candidates[0]
+        return remaining[0]
 
-    # Once the foundational 36 are covered, revisit the least-covered dimension with
-    # an alternate prompt. This keeps the interview useful instead of ending forever.
-    target = min(DIMENSIONS, key=lambda d: dimension_counts.get(d, 0) % 5)
-    bank = [q for q in QUESTIONS if q.dimension == target]
+    # After the reverse-ordered foundational 36, keep the conversation alive by
+    # revisiting the least-covered dimension with an alternate follow-up.
+    reverse_dimensions = tuple(reversed(DIMENSIONS))
+    target = min(
+        reverse_dimensions,
+        key=lambda dimension: (dimension_counts.get(dimension, 0), reverse_dimensions.index(dimension)),
+    )
+    bank = [question for question in REVERSE_QUESTIONS if question.dimension == target]
     index = max(0, round_no - 2) % len(bank)
     base = bank[index]
     follow = base.follow_up[0] if base.follow_up else f"关于{base.title}，最近有没有新的变化？"

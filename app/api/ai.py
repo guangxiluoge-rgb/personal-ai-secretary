@@ -39,7 +39,7 @@ async def _chat(data: ChatIn, user_id: int, db: Session):
         "用户可以修改或删除画像。健康相关内容仅作健康管理与风险提示，不替代医生诊断。"
     )
     if context:
-        system += "\\n用户相关记忆（按重要性筛选，可能存在过期边界）：\\n- " + "\\n- ".join(context)
+        system += "\n用户相关记忆（按重要性筛选，可能存在过期边界）：\n- " + "\n- ".join(context)
     try:
         result = await gateway.chat(AIRequest(user_id=user_id, model=data.model, messages=[{"role": "system", "content": system}, {"role": "user", "content": data.message}]))
     except RuntimeError as exc:

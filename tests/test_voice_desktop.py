@@ -2,11 +2,14 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import create_engine, inspect
 
 from app.api.desktop import _check_local_request
 from app.api.voice import _extract_speakable
 from app.core.config import settings
 from app.services.voice_models import model_status
+from app.models import Base
+import app.models.admin  # noqa: F401
 
 
 def test_streamed_speech_splits_at_sentence_boundaries():
@@ -77,3 +80,13 @@ def test_desktop_api_rejects_non_loopback_request(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         _check_local_request(Request())
     assert exc.value.status_code == 403
+
+
+def test_all_current_tables_can_be_created_in_local_sqlite():
+    engine = create_engine("sqlite:///:memory:")
+    try:
+        Base.metadata.create_all(bind=engine)
+        tables = set(inspect(engine).get_table_names())
+        assert {"users", "memories", "conversations", "profile_facts", "system_settings"} <= tables
+    finally:
+        engine.dispose()

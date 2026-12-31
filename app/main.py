@@ -13,6 +13,7 @@ from app.api.health_history import router as health_history_router
 from app.api.health_long_term import router as health_long_term_router
 from app.api.life_os import router as life_os_router
 from app.api.memory import router as memory_router
+from app.api.profile import router as profile_router
 from app.api.social import router as social_router
 from app.core.config import settings
 
@@ -29,6 +30,7 @@ app.include_router(health_router)
 app.include_router(health_history_router)
 app.include_router(health_long_term_router)
 app.include_router(life_os_router)
+app.include_router(profile_router)
 app.include_router(social_router)
 app.include_router(billing_router)
 
@@ -81,6 +83,11 @@ def health_long_term_page():
 @app.get("/life-os", include_in_schema=False)
 def life_os_page():
     return _page("life_os/index.html")
+
+
+@app.get("/profile", include_in_schema=False)
+def profile_page():
+    return _page("profile/index.html")
 
 
 @app.get("/social", include_in_schema=False)

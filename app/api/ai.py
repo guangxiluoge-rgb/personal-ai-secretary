@@ -32,7 +32,12 @@ async def _chat(data: ChatIn, user_id: int, db: Session):
         raise HTTPException(404, str(exc)) from exc
 
     context = retrieve_context(db, user_id, limit=12, max_chars=6000)
-    system = "你是个人AI助理。保持连续性，但绝不虚构用户记忆。健康相关内容仅作健康管理与风险提示，不替代医生诊断。"
+    system = (
+        "你是个人AI助理。保持连续性，但绝不虚构用户记忆。"
+        "个人画像中的内容是用户在特定时间的自述，可能变化；使用时要自然核对，"
+        "不要把推测当成事实，不要据此给用户贴性格或心理标签。"
+        "用户可以修改或删除画像。健康相关内容仅作健康管理与风险提示，不替代医生诊断。"
+    )
     if context:
         system += "\n用户相关记忆（按重要性筛选，可能存在过期边界）：\n- " + "\n- ".join(context)
     try:

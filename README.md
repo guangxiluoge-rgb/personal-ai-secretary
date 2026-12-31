@@ -1,102 +1,57 @@
 # Personal AI Secretary / AI Life OS
 
-个人 AI 助理 MVP 后端。目标是让用户拥有长期记忆、AI 对话、健康数据后台分析、社交关系管理、订阅支付和可运营的管理后台。
+个人 AI 助理。支持长期记忆、AI 对话、健康记录、社交关系管理、个人画像，以及可选的单机桌面运行方式。
 
 ## 已落地
-- FastAPI + PostgreSQL + Alembic
+
+- FastAPI + PostgreSQL + Alembic（服务器部署模式）
 - JWT 用户注册/登录
-- 五层记忆：temporary / working / episodic / semantic / profile；按层 TTL、去重和上下文召回
+- 五层记忆：temporary / working / episodic / semantic / profile
 - AI Gateway + 可配置的 OpenAI-compatible Provider
-- Gemini Vision 面部/舌象健康视觉分析
-- AI token 用量记录
-- 健康图片本地预筛、SHA-256 去重、安全上传、后台分析任务状态、风险告警
-- Health Facts / Trends，以及每周健康参数曲线与综合评估
-- 每周健康调理方案：饮食、休息、睡眠、精力、情绪、运动、营养及其他健康管理建议
-- 每周报告历史、四周趋势、月度/季度长期健康画像
-- 对话长期记录、自动归档、人物/关系事件、会议纪要和防骗风险提醒
-- **社交知青圈**：私有圈子、人物成员、兴趣/主题、互动事件、关系提醒、社交简报
-- 外部消息统一导入入口：导入内容后复用 Life OS 的归档、记忆和风险检测链路
-- Stripe Checkout + webhook 幂等基础
-- Entitlement 权益模型
-- 管理员登录与 `/admin` 管理界面
-- **API Key、模型、Stripe、套餐金额等均可在管理后台修改，不需要改代码**
-- 敏感配置加密存储
-- 健康原图可配置留存期
-- Docker Compose + CI 基础
+- Gemini Vision 健康视觉分析
+- 健康图片预筛、去重、安全上传、分析任务与风险告警
+- Health Facts / Trends、每周报告、四周趋势、月度/季度长期画像
+- 对话归档、人物/关系事件、会议纪要和风险提醒
+- 社交圈、主题、互动事件、关系提醒、社交简报
+- 36 问自适应个人画像问卷
+- Stripe / 微信支付 / 支付宝支付集成框架
+- 管理后台、敏感配置加密、CI 和服务器自动部署工作流
+- **单机桌面版基础**：Windows 原生窗口、本机 SQLite、本机数据目录、首次运行本机用户会话
+- **本机全双工语音基础**：WebSocket 双向音频、流式中文/英文识别接口、本机中文 TTS、插话打断
+- Windows 桌面构建工作流（PyInstaller 目录包）
 
 ## 页面
-- `/life-os`：对话、归档、关系、防骗、会议
-- `/social`：社交知青圈与关系简报
-- `/health`：健康接口健康检查
-- `/health/gallery`：健康图片
-- `/health/history`：健康周报历史
-- `/health/long-term`：月度/季度长期健康画像
-- `/admin`：运营管理
 
-## 社交知青圈 API
-- `POST /api/social/circles`
-- `GET /api/social/circles`
-- `GET /api/social/circles/{circle_id}`
-- `POST /api/social/circles/{circle_id}/members`
-- `POST /api/social/circles/{circle_id}/topics`
-- `POST /api/social/circles/{circle_id}/events`
-- `GET /api/social/people/search`
-- `POST /api/social/people/{person_id}/reminders`
-- `GET /api/social/reminders`
-- `GET /api/social/briefing`
-- `POST /api/social/messages/ingest`
+- /mobile：生活助理与社交安全工作台
+- /voice：实时全双工语音工作台（桌面版）
+- /life-os：对话、归档、关系、防骗、会议
+- /social：社交圈与关系简报
+- /profile：个人画像
+- /health/gallery：健康图片
+- /health/history：健康周报历史
+- /health/long-term：月度/季度长期健康画像
+- /admin：运营管理
 
-社交圈事件绑定既有 `Person / RelationshipEvent`，避免形成两套互不相通的人脉数据库。
+## Windows 单机桌面版
 
-## 启动
+桌面版不需要 PostgreSQL，也不依赖公网服务器。程序在当前电脑启动本机 API，用 pywebview 打开原生窗口；所有数据库和上传文件保存在用户本机 AppData 目录。
 
-```bash
-cp .env.example .env
-# 编辑 .env，至少设置 JWT_SECRET、ADMIN_BOOTSTRAP_EMAIL、ADMIN_BOOTSTRAP_PASSWORD
-# 生产环境还必须设置 SETTINGS_ENCRYPTION_KEY
+开发方式：
 
-docker compose up --build
-```
+1. 安装 Python 3.12 和 Microsoft Edge WebView2 Runtime。
+2. 安装 requirements.txt、requirements-desktop.txt、requirements-voice.txt。
+3. 执行 python desktop.py。
 
-首次初始化管理员：
+详细说明见 docs/DESKTOP_VOICE.md。Windows 构建产物由 GitHub Actions 的 Windows desktop build 工作流生成，下载 zip 后运行其中的 PersonalAILifeOS.exe。目标机器需要 WebView2 Runtime。
 
-```text
-POST http://localhost:8000/api/admin/bootstrap
-```
+## 全双工语音
 
-然后打开：
+首次启动打开 /voice，点击下载本地语音模型。模型文件单独下载，不包含在 Windows 程序压缩包中。模型准备完成后，ASR 与 TTS 在本机执行。AI 大模型可配置为本机 Ollama 或其他 OpenAI-compatible API。使用云端 AI 时，转写后的对话文字会发送到所配置的 API；麦克风音频不发送到云端。
 
-```text
-http://localhost:8000/admin
-```
+## 服务器模式启动
 
-## 后台可调整
-- 通用 AI API / API Key / 模型名
-- Gemini Vision API Key / 模型名
-- Stripe Secret / Webhook Secret
-- Pro / Health Pro / Premium 的 Stripe Price ID
-- 三档套餐价格（最小货币单位）
-- 微信支付 / 支付宝配置
-- 前端 CORS 来源
-- 健康原图留存天数
-
-敏感配置在后台只显示掩码；数据库配置优先于环境变量，因此运营人员可以直接调整运行参数。
+服务器模式继续使用 PostgreSQL；DESKTOP_MODE 保持 false。复制 .env.example 为 .env，配置 JWT_SECRET、DATABASE_URL、SETTINGS_ENCRYPTION_KEY 等后，运行 docker compose up --build。首次管理员初始化入口为 POST /api/admin/bootstrap。
 
 ## 健康模块边界
-健康图片先进行本地预筛和用户确认，再上传并分析。面部/舌象分析使用 Gemini Vision，输出定位为客观视觉观察、健康管理和风险提示，不从照片推断性格、命运等内容，也不替代医疗诊断。健康数据会沉淀为结构化 Facts / Trends；后续问答优先使用结构化数据，减少原图重复调用。
 
-## 每周健康报告
-每周将本周全部结构化健康参数整理为时间序列和曲线数据，并统计风险等级；随后生成综合评估与调理建议，覆盖饮食、休息、睡眠、精力、情绪、运动、营养和其他健康相关事项。
-
-定期任务入口：
-
-```bash
-python scripts/generate_weekly_health_reports.py
-```
-
-API：
-- `GET /api/health/weekly-report`
-- `GET /api/health/weekly-report/curves`
-- `POST /api/health/weekly-report/generate`
-
-详细说明见 `docs/WEEKLY_HEALTH_REPORT.md`。
+健康图片先进行本地预筛和用户确认，再上传并分析。面部/舌象分析定位为客观视觉观察、健康管理和风险提示，不替代医疗诊断。

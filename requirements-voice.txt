@@ -1,0 +1,3 @@
+# Optional local speech runtime. Models are downloaded separately on first use.
+sherpa-onnx>=1.12,<2
+numpy>=1.26

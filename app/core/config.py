@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_name: str = "Personal AI Secretary"
-    app_version: str = "0.6.0"
+    app_version: str = "0.7.0"
     env: str = "development"
     database_url: str = "postgresql+psycopg://postgres:postgres@db:5432/ai_secretary"
     jwt_secret: str = "CHANGE_ME"
@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     admin_bootstrap_email: str = ""
     admin_bootstrap_password: str = ""
     settings_encryption_key: str = ""
+    desktop_mode: bool = False
+    desktop_origin: str = ""
+    voice_model_dir: str = "./data/voice-models"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
 
     @model_validator(mode="after")

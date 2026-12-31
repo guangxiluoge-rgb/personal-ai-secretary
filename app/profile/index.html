@@ -18,19 +18,14 @@
     </div>
     <a href="/life-os" class="pill">返回 Life OS</a>
   </div>
-
   <section id="consent" class="card">
     <h2>开始前，先说明隐私边界</h2>
-    <div class="notice">
-      你的回答只用于改善当前账号里的个人助理体验。问题参考阿瑟·阿伦 36 个问题的递进方向，内容为重新编写的长期访谈题，不是心理测验或诊断。
-      你可以跳过任何问题、随时暂停，也可以逐条修改或清除画像。请不要填写密码、银行卡号、身份证号或其他不必要的敏感信息；不愿意谈的话题可以直接跳过。
-    </div>
+    <div class="notice">你的回答只用于改善当前账号里的个人助理体验。问题参考阿瑟·阿伦 36 个问题的递进方向，内容为重新编写的长期访谈题，不是心理测验或诊断。你可以跳过任何问题、随时暂停，也可以逐条修改或清除画像。请不要填写密码、银行卡号、身份证号或其他不必要的敏感信息；不愿意谈的话题可以直接跳过。</div>
     <div class="row" style="margin-top:14px">
       <button class="btn" onclick="startInterview()">同意并开始</button>
-      <button class="btn secondary" onclick="withdrawOrClose()">暂不开始</button>
+      <button class="btn secondary" onclick="closeIntro()">暂不开始</button>
     </div>
   </section>
-
   <section id="paused" class="card hidden">
     <h2>访谈已暂停</h2>
     <p class="muted">之前的回答和画像仍保留在你的账号中。你可以继续，也可以撤回同意并清除全部画像数据。</p>
@@ -39,12 +34,8 @@
       <button class="btn secondary" onclick="withdrawConsent()">撤回采集同意</button>
     </div>
   </section>
-
   <section id="interview" class="card hidden">
-    <div class="row" style="justify-content:space-between">
-      <div id="dimension" class="q-title">—</div>
-      <div id="count" class="pill">0 / 36</div>
-    </div>
+    <div class="row" style="justify-content:space-between"><div id="dimension" class="q-title">—</div><div id="count" class="pill">0 / 36</div></div>
     <div class="progress" style="margin-top:10px"><div id="bar" class="bar"></div></div>
     <h2 id="qtitle" class="q-title" style="margin-top:22px">—</h2>
     <div id="prompt" class="prompt">—</div>
@@ -57,16 +48,13 @@
     <div id="feedback" class="status hidden"></div>
     <p class="muted small">回答会以你的自述形式保存，不会自动推断你的性格或给你贴标签。以后助手会把这些内容作为可核对的参考。</p>
   </section>
-
   <section id="profile" class="card hidden">
     <div class="row" style="justify-content:space-between">
       <div><h2 style="margin:0">你的个人画像</h2><div id="summary" class="muted"></div></div>
       <button class="btn secondary" onclick="loadProfile()">刷新</button>
     </div>
     <div id="facts"></div>
-    <div class="row" style="margin-top:16px">
-      <button class="btn danger" onclick="eraseProfile()">清除全部画像数据</button>
-    </div>
+    <div class="row" style="margin-top:16px"><button class="btn danger" onclick="eraseProfile()">清除全部画像数据</button></div>
   </section>
 </main>
 <script>
@@ -84,19 +72,11 @@ async function api(url, options = {}) {
   return data;
 }
 function show(id, visible = true) { $(id).classList.toggle('hidden', !visible); }
-function esc(value) {
-  return String(value ?? '').replace(/[&<>'"]/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
-}
-function notify(message) {
-  $('feedback').textContent = message;
-  show('feedback');
-}
+function closeIntro() { show('consent', false); }
+function notify(message) { $('feedback').textContent = message; show('feedback'); }
 function renderQuestion(data) {
   const question = data.question;
-  if (!question) {
-    show('interview', false);
-    return;
-  }
+  if (!question) { show('interview', false); return; }
   currentKey = question.key;
   $('dimension').textContent = question.dimension;
   $('count').textContent = data.progress.explored + ' / ' + data.progress.total + ' 已探索';
@@ -111,33 +91,21 @@ function renderQuestion(data) {
 async function startInterview() {
   try {
     await api('/api/profile/consent', {method:'POST', body:JSON.stringify({accepted:true})});
-    show('consent', false);
-    show('paused', false);
-    show('profile');
-    await loadState();
-    await loadProfile();
+    show('consent', false); show('paused', false); show('profile');
+    await loadState(); await loadProfile();
   } catch (error) { alert(error.message); }
-}
-async function withdrawOrClose() {
-  show('interview', false);
-  show('profile', false);
 }
 async function withdrawConsent() {
   if (!confirm('撤回同意后，系统将停止新增画像采集。已有画像不会自动删除，你可以另外选择清除。')) return;
   try {
     await api('/api/profile/consent', {method:'POST', body:JSON.stringify({accepted:false})});
-    show('paused', false);
-    show('interview', false);
-    show('consent');
+    show('paused', false); show('interview', false); show('consent');
   } catch (error) { alert(error.message); }
 }
 async function loadState() {
   try {
     const data = await api('/api/profile/state');
-    if (data.status !== 'active') {
-      show('interview', false);
-      return;
-    }
+    if (data.status !== 'active') { show('interview', false); return; }
     renderQuestion(data);
   } catch (error) { alert(error.message); }
 }
@@ -148,8 +116,7 @@ async function submitAnswer() {
   busy = true; $('submitBtn').disabled = true;
   try {
     const data = await api('/api/profile/answer', {method:'POST', body:JSON.stringify({question_key:currentKey, answer})});
-    renderQuestion(data);
-    await loadProfile();
+    renderQuestion(data); await loadProfile();
   } catch (error) { alert(error.message); }
   finally { busy = false; $('submitBtn').disabled = false; }
 }
@@ -165,9 +132,7 @@ async function skipQuestion() {
 async function pauseInterview() {
   try {
     await api('/api/profile/pause', {method:'POST'});
-    show('interview', false);
-    show('paused');
-    await loadProfile();
+    show('interview', false); show('paused'); await loadProfile();
   } catch (error) { alert(error.message); }
 }
 async function init() {
@@ -175,9 +140,7 @@ async function init() {
     const data = await api('/api/profile/me');
     const questionnaire = data.questionnaire;
     if (!questionnaire.consent) {
-      show('consent');
-      show('paused', false);
-      show('interview', false);
+      show('consent'); show('paused', false); show('interview', false);
       show('profile', data.profile.answer_count > 0);
     } else if (questionnaire.status === 'active') {
       show('consent', false); show('paused', false); show('profile');
@@ -189,23 +152,28 @@ async function init() {
   } catch (error) { alert(error.message); }
 }
 async function loadProfile() {
-  try {
-    const data = await api('/api/profile/me');
-    await renderProfile(data.profile);
-  } catch (error) { alert(error.message); }
+  try { const data = await api('/api/profile/me'); await renderProfile(data.profile); }
+  catch (error) { alert(error.message); }
 }
 async function renderProfile(profile) {
   $('summary').textContent = '已沉淀 ' + profile.answer_count + ' 次回答。内容以你的自述为准，可随时修改或删除。';
-  $('facts').innerHTML = '';
+  $('facts').replaceChildren();
   for (const [dimension, rows] of Object.entries(profile.dimensions)) {
     if (!rows.length) continue;
     const section = document.createElement('div');
-    section.innerHTML = '<div class="dim">' + esc(dimension) + '</div>' + rows.map((fact) =>
-      '<div class="fact"><div class="row"><b>' + esc(fact.label) + '</b><span class="pill">来自你的回答</span></div>' +
-      '<div class="muted">' + esc(fact.statement) + '</div>' +
-      '<div class="fact-actions"><button class="btn secondary small" onclick="editFact(' + fact.id + ', ' + JSON.stringify(fact.statement).replace(/</g,'\\u003c') + ')">修改</button>' +
-      '<button class="btn secondary small" onclick="removeFact(' + fact.id + ')">删除</button></div></div>'
-    ).join('');
+    const heading = document.createElement('div');
+    heading.className = 'dim'; heading.textContent = dimension; section.appendChild(heading);
+    for (const fact of rows) {
+      const item = document.createElement('div'); item.className = 'fact';
+      const label = document.createElement('b'); label.textContent = fact.label;
+      const statement = document.createElement('div'); statement.className = 'muted'; statement.textContent = fact.statement;
+      const actions = document.createElement('div'); actions.className = 'fact-actions';
+      const edit = document.createElement('button'); edit.className = 'btn secondary small'; edit.textContent = '修改';
+      edit.addEventListener('click', () => editFact(fact.id, fact.statement));
+      const remove = document.createElement('button'); remove.className = 'btn secondary small'; remove.textContent = '删除';
+      remove.addEventListener('click', () => removeFact(fact.id));
+      actions.append(edit, remove); item.append(label, statement, actions); section.appendChild(item);
+    }
     $('facts').appendChild(section);
   }
 }
@@ -219,18 +187,13 @@ async function editFact(id, previous) {
 }
 async function removeFact(id) {
   if (!confirm('删除这条画像及其对应回答？')) return;
-  try {
-    await api('/api/profile/facts/' + id, {method:'DELETE'});
-    await loadProfile();
-  } catch (error) { alert(error.message); }
+  try { await api('/api/profile/facts/' + id, {method:'DELETE'}); await loadProfile(); }
+  catch (error) { alert(error.message); }
 }
 async function eraseProfile() {
   if (!confirm('确定永久清除这个账号的全部画像、回答和画像记忆吗？此操作不可撤销。')) return;
-  try {
-    await api('/api/profile/me', {method:'DELETE'});
-    alert('画像数据已清除');
-    location.reload();
-  } catch (error) { alert(error.message); }
+  try { await api('/api/profile/me', {method:'DELETE'}); alert('画像数据已清除'); location.reload(); }
+  catch (error) { alert(error.message); }
 }
 init();
 </script>

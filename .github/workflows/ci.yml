@@ -13,6 +13,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python -m compileall app migrations
-      - run: ruff check app migrations tests
+      - run: python -m compileall app migrations desktop.py
+      - run: ruff check app migrations tests desktop.py
       - run: pytest -q

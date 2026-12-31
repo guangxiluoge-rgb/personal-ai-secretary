@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, AsyncIterator, Protocol
 
 
 @dataclass
@@ -40,11 +40,36 @@ class AIGateway:
         if default or not self.default_provider:
             self.default_provider = provider.name
 
-    async def chat(self, request: AIRequest, provider: str | None = None) -> AIResponse:
+    def _provider(self, provider: str | None = None) -> AIProvider:
         name = provider or self.default_provider
         if name not in self.providers:
             raise RuntimeError("No AI provider configured")
-        return await self.providers[name].chat(request)
+        return self.providers[name]
+
+    async def chat(self, request: AIRequest, provider: str | None = None) -> AIResponse:
+        return await self._provider(provider).chat(request)
+
+    async def stream_chat(
+        self, request: AIRequest, provider: str | None = None
+    ) -> AsyncIterator[dict[str, Any]]:
+        selected = self._provider(provider)
+        stream_method = getattr(selected, "stream_chat", None)
+        if callable(stream_method):
+            async for event in stream_method(request):
+                yield event
+            return
+
+        response = await selected.chat(request)
+        if response.text:
+            yield {"type": "delta", "text": response.text}
+        yield {
+            "type": "usage",
+            "provider": response.provider,
+            "model": response.model,
+            "input_tokens": response.input_tokens,
+            "output_tokens": response.output_tokens,
+            "request_id": response.request_id,
+        }
 
 
 gateway = AIGateway()

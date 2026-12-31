@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Life OS · 桌面版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101827;color:#f9fafb;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}.card{width:min(540px,calc(100vw - 48px));padding:36px;border:1px solid #344256;border-radius:24px;background:#1d293b;box-shadow:0 20px 80px #0005}.mark{font-size:12px;letter-spacing:.18em;color:#a5b4fc}.spinner{width:30px;height:30px;border:3px solid #64748b;border-top-color:#a5b4fc;border-radius:50%;animation:spin .8s linear infinite;margin-top:24px}@keyframes spin{to{transform:rotate(360deg)}}#status{color:#cbd5e1}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="mark">PERSONAL AI LIFE OS</div>
+  <h1>正在启动本机助理</h1>
+  <p id="status">正在建立本地会话和读取本机数据……</p>
+  <div class="spinner"></div>
+</main>
+<script>
+(async()=>{
+ const status=document.getElementById('status');
+ try{
+   const response=await fetch('/api/desktop/session',{cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.detail||'桌面会话初始化失败');
+   sessionStorage.setItem('access_token',data.access_token);
+   sessionStorage.setItem('health_token',data.access_token);
+   status.textContent='本机数据已就绪，正在打开语音工作台……';
+   location.replace('/voice');
+ }catch(error){status.textContent='启动失败：'+error.message+'。请关闭程序后重新启动。'}
+})();
+</script>
+</body>
+</html>

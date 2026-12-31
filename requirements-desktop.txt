@@ -1,0 +1,3 @@
+# Windows desktop shell and executable packaging
+pywebview>=5.4,<7
+pyinstaller>=6.15,<7

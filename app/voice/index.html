@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>AI Life OS · 实时语音助理</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#111827;background:#f3f4f6}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1000px;margin:auto;padding:24px 22px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.top h1{margin:0;font-size:24px}.links{display:flex;gap:8px;flex-wrap:wrap}.links a{color:#374151;text-decoration:none;background:#e5e7eb;padding:8px 11px;border-radius:10px;font-size:13px;font-weight:650}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:16px}.card{background:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:18px;box-shadow:0 6px 24px #1118270a}.main{min-height:580px;display:flex;flex-direction:column}.muted{color:#6b7280;font-size:13px;line-height:1.6}.state{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#f3f4f6;font-size:13px}.dot{width:9px;height:9px;border-radius:50%;background:#9ca3af}.dot.live{background:#16a34a;box-shadow:0 0 0 5px #16a34a1c}.dialog{flex:1;min-height:290px;max-height:440px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:14px 0}.line{max-width:88%;padding:12px 14px;border-radius:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#111827;color:#fff}.assistant{align-self:flex-start;background:#eef2f7;color:#111827}.partial{font-size:12px;color:#64748b;border-left:2px solid #94a3b8;padding:7px 10px;min-height:20px}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.controls button,button{border:0;border-radius:12px;background:#111827;color:#fff;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}.controls .secondary,button.secondary{background:#e5e7eb;color:#111827}.controls .danger{background:#b91c1c}.controls button:disabled{opacity:.45;cursor:not-allowed}.text-entry{display:flex;gap:8px;margin-top:12px}.text-entry input{flex:1;min-width:0;padding:12px;border:1px solid #d1d5db;border-radius:12px;font:inherit}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:12px;font-weight:700;color:#4b5563}.field input{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:10px;font:inherit}.side h2{margin:0 0 8px;font-size:17px}.progress{height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin:12px 0}.progress i{display:block;height:100%;width:0;background:#2563eb;transition:width .2s}.status{padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e5e7eb;color:#475569;font-size:13px;line-height:1.5}.small{font-size:12px;color:#6b7280;line-height:1.6}.section{border-top:1px solid #e5e7eb;padding-top:16px;margin-top:16px}.full{width:100%}
+@media(max-width:760px){.wrap{padding:16px 12px}.layout{grid-template-columns:1fr}.main{min-height:520px}.top{align-items:flex-start;flex-direction:column}.dialog{max-height:360px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top">
+  <div><h1>实时语音助理</h1><div class="muted">本机语音识别 · 本机语音合成 · 可随时插话打断</div></div>
+  <nav class="links"><a href="/mobile">生活工作台</a><a href="/life-os">Life OS</a><a href="/profile">个人画像</a></nav>
+ </header>
+ <div class="layout">
+  <section class="card main">
+   <div class="state"><span id="dot" class="dot"></span><span id="state">尚未连接语音通道</span></div>
+   <div id="dialog" class="dialog"><div class="line assistant">你好，我是你的 AI 助理。准备好本机语音模型和大模型服务后，点击“开始全双工”，即可直接交谈；我说话时也可以随时打断我。</div></div>
+   <div id="partial" class="partial">语音识别文字会显示在这里。</div>
+   <div class="controls">
+    <button id="start" onclick="startDuplex()">开始全双工</button>
+    <button id="stop" class="danger" onclick="stopDuplex()" disabled>结束对话</button>
+    <button class="secondary" onclick="interruptAssistant()">停止 AI 播报</button>
+   </div>
+   <form class="text-entry" onsubmit="sendText(event)">
+    <input id="text" maxlength="20000" placeholder="也可以在这里输入文字，回车发送">
+    <button type="submit">发送</button>
+   </form>
+   <div class="small" style="margin-top:10px">提示：麦克风持续监听期间，AI 播报不会关闭麦克风。检测到你开始说话时，会取消当前播报并接收新问题。建议使用耳机，降低扬声器回声造成的误打断。</div>
+  </section>
+  <aside class="card side">
+   <h2>本机语音模型</h2>
+   <p class="muted">首次运行需要联网下载一次模型。下载完成后，中文/英文语音识别和中文语音合成均在本机执行。</p>
+   <div id="modelStatus" class="status">正在检查模型状态……</div>
+   <div class="progress"><i id="progress"></i></div>
+   <button id="download" class="full" onclick="downloadModels()">下载本地语音模型</button>
+   <div class="small" style="margin-top:8px">包括中英文流式 ASR 模型与中文离线 TTS 模型。模型文件单独保存在本机，不打进安装包。</div>
+   <div class="section">
+    <h2>大模型服务</h2>
+    <p class="muted">可连接本机 Ollama（本地运行）或其他 OpenAI-compatible API。只有选用云端 API 时，对话文本才会发往云端；本机语音音频不会上传。</p>
+    <div class="field"><label for="aiUrl">API 地址</label><input id="aiUrl" placeholder="http://localhost:11434/v1"></div>
+    <div class="field"><label for="aiModel">模型名称</label><input id="aiModel" placeholder="填写 Ollama 中已安装的模型名"></div>
+    <div class="field"><label for="aiKey">API Key（本地 Ollama 可填 ollama）</label><input id="aiKey" type="password" placeholder="留空表示不修改已保存的 Key"></div>
+    <button class="secondary full" onclick="saveAIConfig()">保存 AI 配置</button>
+    <div id="aiStatus" class="small" style="margin-top:8px"></div>
+   </div>
+   <div class="section">
+    <h2>隐私与设备</h2>
+    <div class="status">麦克风音频通过本机 WebSocket 发送到本机进程，不会发送到服务器。AI 接口只接收转写后的文字。</div>
+   </div>
+  </aside>
+ </div>
+</div>
+<script>
+const token=sessionStorage.getItem('access_token')||sessionStorage.getItem('health_token')||'';
+const auth=()=>({'Authorization':'Bearer '+token,'Content-Type':'application/json'});
+let socket=null,audioContext=null,micStream=null,worklet=null,silentGain=null,playing=[],playAt=0,currentSampleRate=24000,modelsReady=false,currentAssistantLine=null;
+const $=id=>document.getElementById(id);
+function setState(text,live=false){$('state').textContent=text;$('dot').classList.toggle('live',live)}
+function addLine(text,role){const line=document.createElement('div');line.className='line '+role;line.textContent=text;$('dialog').appendChild(line);$('dialog').scrollTop=$('dialog').scrollHeight;return line}
+function cancelPlayback(){for(const source of playing){try{source.stop()}catch(_){}}playing=[];playAt=0}
+function playChunk(data){if(!audioContext||!currentSampleRate)return;const samples=new Float32Array(data);if(!samples.length)return;const buffer=audioContext.createBuffer(1,samples.length,currentSampleRate);buffer.copyToChannel(samples,0);const source=audioContext.createBufferSource();source.buffer=buffer;source.connect(audioContext.destination);const start=Math.max(playAt,audioContext.currentTime+0.025);source.start(start);playAt=start+buffer.duration;playing.push(source);source.onended=()=>{playing=playing.filter(x=>x!==source)}}
+function handleMessage(event){
+ if(event.data instanceof ArrayBuffer){playChunk(event.data);return}
+ const data=JSON.parse(event.data);
+ if(data.type==='ready'){setState(data.message,true);$('start').disabled=true;$('stop').disabled=false}
+ else if(data.type==='transcript'){$('partial').textContent=(data.final?'识别完成：':'正在识别：')+data.text;if(data.final){$('partial').textContent='正在生成回答……'}}
+ else if(data.type==='user_message'){currentAssistantLine=null;addLine(data.text,'user');$('partial').textContent=data.risk_alerts?.length?'发现需要核验的风险信号。':'已收到，正在思考……'}
+ else if(data.type==='assistant_start'){currentAssistantLine=addLine('','assistant');$('partial').textContent='正在生成回答……'}
+ else if(data.type==='assistant_delta'){if(!currentAssistantLine)currentAssistantLine=addLine('','assistant');currentAssistantLine.textContent+=data.text;$('dialog').scrollTop=$('dialog').scrollHeight;$('partial').textContent='AI 正在边生成边播报；你可以随时插话。'}
+ else if(data.type==='assistant_text'){currentAssistantLine=addLine(data.text,'assistant');$('partial').textContent='AI 正在语音播报；你可以随时插话。'}
+ else if(data.type==='audio_start'){currentSampleRate=data.sample_rate;if(!audioContext)audioContext=new AudioContext()}
+ else if(data.type==='interrupted'){cancelPlayback();if(currentAssistantLine&&currentAssistantLine.textContent)currentAssistantLine.textContent+='\n（本段回答已被打断）';currentAssistantLine=null;$('partial').textContent='已停止当前播报，正在听你说。';setState('正在听取你的新问题',true)}
+ else if(data.type==='assistant_done'){currentAssistantLine=null;$('partial').textContent='回答完成。继续说话即可开始下一轮。'}
+ else if(data.type==='tts_error'){$('partial').textContent='文字回答已生成，但本地语音合成失败：'+data.message}
+ else if(data.type==='error'){$('partial').textContent='错误：'+data.message;setState('语音服务异常',false)}
+}
+async function loadModels(){
+ try{const r=await fetch('/api/voice/models',{headers:auth()});const d=await r.json();if(!r.ok)throw new Error(d.detail||'模型状态读取失败');modelsReady=d.ready;$('modelStatus').textContent='ASR '+(d.asr_ready?'已就绪':'未安装')+'；TTS '+(d.tts_ready?'已就绪':'未安装')+'。模型目录：'+d.model_dir;$('download').disabled=d.ready||d.download.status==='downloading';if(d.download.status==='downloading'){$('modelStatus').textContent=d.download.stage+'……';if(d.download.total>0)$('progress').style.width=Math.min(100,d.download.downloaded/d.download.total*100)+'%';setTimeout(loadModels,1200)}else if(d.download.status==='error'){$('modelStatus').textContent='下载失败：'+d.download.error;$('download').disabled=false}else if(d.ready){$('modelStatus').textContent='ASR 与 TTS 模型已就绪，可离线处理语音。';$('progress').style.width='100%'}else{$('download').disabled=false}}catch(e){$('modelStatus').textContent=e.message}
+}
+async function downloadModels(){
+ try{const r=await fetch('/api/voice/models/download',{method:'POST',headers:auth()});const d=await r.json();if(!r.ok)throw new Error(d.detail||'无法开始下载');$('download').disabled=true;$('modelStatus').textContent='模型下载已启动。请保持程序运行。';setTimeout(loadModels,1000)}catch(e){$('modelStatus').textContent='启动下载失败：'+e.message}
+}
+async function loadAIConfig(){
+ try{const r=await fetch('/api/desktop/ai-config',{headers:auth()});const d=await r.json();if(!r.ok)throw new Error(d.detail||'配置读取失败');$('aiUrl').value=d.api_url||'';$('aiModel').value=d.model||'';$('aiStatus').textContent=d.api_key_configured?'API Key 已安全保存。':'尚未配置 API Key。'}catch(e){$('aiStatus').textContent=e.message}
+}
+async function saveAIConfig(){
+ try{const r=await fetch('/api/desktop/ai-config',{method:'PUT',headers:auth(),body:JSON.stringify({api_url:$('aiUrl').value.trim(),model:$('aiModel').value.trim(),api_key:$('aiKey').value})});const d=await r.json();if(!r.ok)throw new Error(d.detail||'保存失败');$('aiKey').value='';$('aiStatus').textContent='AI 配置已保存；敏感 Key 使用本机密钥加密。'}catch(e){$('aiStatus').textContent='保存失败：'+e.message}
+}
+async function startDuplex(){
+ if(!token){setState('缺少本机登录会话，请重新启动桌面程序。');return}
+ if(!modelsReady){setState('请先下载并准备本地语音模型。');return}
+ try{
+  const mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  micStream=mic;audioContext=new AudioContext({latencyHint:'interactive'});await audioContext.audioWorklet.addModule('/voice/audio-worklet.js');
+  const source=audioContext.createMediaStreamSource(micStream);worklet=new AudioWorkletNode(audioContext,'personal-ai-input',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});silentGain=audioContext.createGain();silentGain.gain.value=0;source.connect(worklet);worklet.connect(silentGain);silentGain.connect(audioContext.destination);
+  const wsScheme=location.protocol==='https:'?'wss:':'ws:';socket=new WebSocket(wsScheme+'//'+location.host+'/api/voice/ws?token='+encodeURIComponent(token));socket.binaryType='arraybuffer';
+  socket.onopen=()=>{setState('正在建立本机语音通道……',true);$('start').disabled=true;$('stop').disabled=false};
+  socket.onmessage=handleMessage;socket.onerror=()=>setState('语音连接发生错误',false);socket.onclose=()=>{cleanupMedia();socket=null;setState('语音通道已关闭',false);$('start').disabled=false;$('stop').disabled=true};
+  worklet.port.onmessage=e=>{if(socket&&socket.readyState===WebSocket.OPEN)socket.send(e.data)};
+ }catch(e){setState('无法启动麦克风：'+e.message,false);$('start').disabled=false;$('stop').disabled=true}
+}
+function interruptAssistant(){cancelPlayback();if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:'interrupt'}))}
+function cleanupMedia(){if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}if(audioContext){const old=audioContext;audioContext=null;old.close().catch(()=>{})}cancelPlayback();worklet=null;silentGain=null}
+function stopDuplex(){
+ if(socket&&socket.readyState===WebSocket.OPEN){socket.send(JSON.stringify({type:'end'}));socket.close()}
+ cleanupMedia();socket=null;$('start').disabled=false;$('stop').disabled=true;setState('语音对话已结束',false)
+}
+function sendText(event){
+ event.preventDefault();const value=$('text').value.trim();if(!value)return;
+ if(!socket||socket.readyState!==WebSocket.OPEN){addLine(value,'user');$('partial').textContent='请先开始全双工语音通道，再发送文字。';return}
+ socket.send(JSON.stringify({type:'text',text:value}));$('text').value=''
+}
+loadModels();loadAIConfig();
+</script>
+</body>
+</html>

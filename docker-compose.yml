@@ -16,7 +16,7 @@ services:
     build: .
     env_file: .env
     environment:
-      APP_VERSION: ${APP_VERSION:-0.6.0}
+      APP_VERSION: ${APP_VERSION:-0.7.0}
     depends_on:
       db:
         condition: service_healthy

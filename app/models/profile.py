@@ -16,6 +16,7 @@ class ProfileQuestionnaire(Base):
     consent_at: Mapped[datetime | None] = mapped_column(DateTime)
     started_at: Mapped[datetime | None] = mapped_column(DateTime)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    skipped_questions_json: Mapped[str] = mapped_column(Text, default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
@@ -40,7 +41,7 @@ class ProfileFact(Base):
     dimension: Mapped[str] = mapped_column(String(64), index=True)
     label: Mapped[str] = mapped_column(String(120))
     statement: Mapped[str] = mapped_column(Text)
-    confidence: Mapped[float] = mapped_column(default=0.5)
+    confidence: Mapped[float] = mapped_column(default=0.65)
     source_answer_id: Mapped[int | None] = mapped_column(ForeignKey("profile_answers.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)

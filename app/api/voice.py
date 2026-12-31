@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.desktop import _check_local_request
 from app.core.config import settings
 from app.core.security import decode_access_token, get_current_user_id
-from app.db import SessionLocal, get_db
+from app.db import SessionLocal
 from app.models import AIUsage, User
 from app.models.life_os import Conversation, ConversationMessage
 from app.services.ai_gateway import AIRequest, AIGateway
